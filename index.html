@@ -107,6 +107,11 @@ main{padding:12px 16px 80px}
   font-size:.75rem; padding:2px 8px; border-radius:20px;
 }
 .badge:empty{display:none}
+.thumb .badge,.thumb .cmark{display:none!important}
+#ctxm{position:fixed;z-index:60;background:var(--panel2);border:1px solid var(--line,rgba(255,255,255,.15));border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#ctxm[hidden]{display:none}
+#ctxm button{display:block;background:none;border:0;color:var(--text);padding:10px 16px;font:inherit;white-space:nowrap;cursor:pointer;border-radius:8px}
+#ctxm button:hover,#ctxm button:active{background:var(--panel)}
 .play{
   position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:68px; height:68px;
   border-radius:50%; background:rgba(20,18,26,.72); color:var(--text); font-size:1.7rem;
@@ -339,6 +344,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     <button id="rBack" type="button" aria-label="กลับ">‹</button>
     <div id="rTitle"></div><span id="rPg"></span>
     <details class="more" id="rMore"><summary>⋯</summary><div class="menu">
+      <button id="rDl" type="button">ดาวน์โหลด PDF</button>
       <button id="rMode" type="button">อ่านทีละหน้า</button>
       <button id="rMove" type="button">ย้าย</button>
       <button id="rDel" type="button" class="danger">ลบ</button>
@@ -1526,6 +1532,24 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     pagesEl.classList.toggle('single', rSingle); $('#rMode').textContent = rSingle ? 'อ่านแบบเลื่อนต่อเนื่อง' : 'อ่านทีละหน้า';
     setBw(); if (pcol.children[cur - 1]) pcol.children[cur - 1].scrollIntoView({ block: rSingle ? 'center' : 'start' }); schedRerender();
   };
+  async function dlPdf(id) {
+    const m = byId.get(id); if (!m) return;
+    try { const b = await getFile(id); if (!b) throw 0; downloadBlob(new Blob([b], { type: 'application/pdf' }), (m.name || 'document').replace(/[\\/:*?"<>|]+/g, '_') + '.pdf'); setStatus('กำลังดาวน์โหลด'); }
+    catch (e) { setStatus('ดาวน์โหลดไม่สำเร็จ'); }
+  }
+  $('#rDl').onclick = () => { closeMenus(); if (rId !== null) dlPdf(rId); };
+  const ctxm = document.createElement('div'); ctxm.id = 'ctxm'; ctxm.hidden = true; ctxm.innerHTML = '<button type="button">ดาวน์โหลด PDF</button>'; document.body.appendChild(ctxm);
+  let ctxId = null;
+  const hideCtx = () => { ctxm.hidden = true; };
+  function showCtx(e, id) {
+    e.preventDefault(); ctxId = id; ctxm.hidden = false;
+    const w = ctxm.offsetWidth, h = ctxm.offsetHeight;
+    ctxm.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + 'px'; ctxm.style.top = Math.max(6, Math.min(e.clientY, innerHeight - h - 6)) + 'px';
+  }
+  ctxm.firstChild.onclick = () => { hideCtx(); if (ctxId !== null) dlPdf(ctxId); };
+  ['pointerdown', 'scroll', 'resize', 'keydown'].forEach(ev => window.addEventListener(ev, e => { if (!ctxm.hidden && !(e.target && ctxm.contains(e.target))) hideCtx(); }, true));
+  grid.addEventListener('contextmenu', e => { const t = e.target.closest('.tile'); const m = t && byId.get(+t.dataset.id); if (m && m.kind === 'pdf') showCtx(e, m.id); else if (m && m.kind === 'story') e.preventDefault(); });
+  pagesEl.addEventListener('contextmenu', e => { if (rId !== null) showCtx(e, rId); });
   $('#rDel').onclick = async () => {
     closeMenus(); const id = rId; if (id === null || !confirm('ลบเล่มนี้ออกจากแกลเลอรี?')) return;
     try {
