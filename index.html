@@ -106,6 +106,8 @@ main{padding:12px 16px 80px}
   position:absolute; left:8px; bottom:8px; background:rgba(20,18,26,.78); color:var(--text);
   font-size:.75rem; padding:2px 8px; border-radius:20px;
 }
+video::-webkit-media-controls-mute-button,video::-webkit-media-controls-volume-slider,video::-webkit-media-controls-volume-control-container,video::-webkit-media-controls-volume-control-hover-background{display:none!important}
+#audDlg input[type=range]{width:100%;accent-color:var(--accent)}
 .badge:empty{display:none}
 .thumb .badge,.thumb .cmark{display:none!important}
 #ctxm{position:fixed;z-index:60;background:var(--panel2);border:1px solid var(--line,rgba(255,255,255,.15));border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -231,7 +233,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 #pages{flex:1; min-height:0; overflow:auto; touch-action:pan-x pan-y; -webkit-overflow-scrolling:touch; background:#0a0a0a; position:relative}
 #pages.single{scroll-snap-type:y mandatory}
 #pcol{width:max-content; min-width:100%; display:flex; flex-direction:column; align-items:center; padding:8px 0}
-.pg{position:relative; flex:none; width:calc(var(--bw,360px) * var(--z,1)); aspect-ratio:var(--r,.75); background:#fff; margin-bottom:8px}
+.pg{position:relative; flex:none; width:calc(var(--bw,360px) * var(--z,1)); aspect-ratio:var(--r,.75); background:var(--panel2); margin-bottom:8px}
 .pg canvas{width:100%; height:100%; display:block}
 #pages.single .pg{width:auto; height:min(calc(var(--ph,600px) * var(--z,1)), calc(var(--bw,360px) * var(--z,1) / var(--r,.75))); scroll-snap-align:center}
 #rBusy{position:absolute; left:0; right:0; top:70px; text-align:center; color:var(--muted); pointer-events:none}
@@ -285,6 +287,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
         <button id="import" type="button">นำเข้าไฟล์สำรอง (.galv)</button>
         <button id="coverSet" type="button">หน้าบัง · ตั้งค่า</button>
         <button class="lockbtn" type="button">หน้าแรก</button>
+        <button id="audioOpen" type="button">ตั้งค่า · เสียงวิดีโอ</button>
         <button id="storageOpen" type="button">Storage Manager · พื้นที่จัดเก็บ</button>
         <label class="theme-label" for="themeSelect">ธีมสีแอป</label>
         <select id="themeSelect" class="theme-select">
@@ -379,6 +382,13 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 </div>
 <div id="drop" hidden>วางไฟล์เพื่อเพิ่มลงในแฟ้มนี้</div>
 
+<dialog id="audDlg" style="width:min(86vw,360px)">
+  <label>เสียงวิดีโอ</label>
+  <p style="color:var(--muted);font-size:.88rem;margin:4px 0 10px">ปกติวิดีโอทุกไฟล์ปิดเสียงไว้ และเปิดเสียงจากตัวเล่นไม่ได้ ถ้าต้องการเสียงให้เปิดที่นี่</p>
+  <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="audOn"> เปิดเสียงวิดีโอ</label>
+  <div id="audVolBox"><div style="color:var(--muted);font-size:.85rem;margin-top:8px">ระดับเสียง <span id="audVolN"></span></div><input type="range" id="audVol" min="0" max="100" step="1"></div>
+  <div class="dbtn"><button type="button" id="audClose" class="primary">ปิด</button></div>
+</dialog>
 <dialog id="storageDlg" style="width:min(92vw,520px)">
   <label>VELORA Storage Manager</label>
   <p style="color:var(--muted);margin:0 0 12px">ตรวจสอบพื้นที่และตำแหน่งจัดเก็บข้อมูลของแอป</p>
@@ -1036,6 +1046,12 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 
   /* ---------- viewer ---------- */
   /* วนซ้ำแบบไม่สะดุด: ใช้ loop ของเบราว์เซอร์ร่วมกับการเด้งกลับต้นคลิปก่อนจบเล็กน้อย */
+  /* ---------- video sound: always muted unless turned on in settings ---------- */
+  const audGet = () => { try { return { on: localStorage.getItem('velora-aon') === '1', vol: Math.min(1, Math.max(0, +localStorage.getItem('velora-avol') || .5)) }; } catch (e) { return { on: false, vol: .5 }; } };
+  function lockAudio(v) {
+    const apply = () => { const a = audGet(); v.defaultMuted = !a.on; if (v.muted !== !a.on) v.muted = !a.on; if (a.on && Math.abs(v.volume - a.vol) > .01) v.volume = a.vol; };
+    apply(); v.addEventListener('volumechange', apply);
+  }
   function gaplessLoop(v) {
     let raf = 0;
     const tick = () => {
@@ -1166,7 +1182,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     $('#vtagIn').value = ''; $('#tagEditor').hidden = true; renderTags(m);
     curUrl = URL.createObjectURL(f);
     const el = document.createElement(m.kind === 'video' ? 'video' : 'img');
-    if (m.kind === 'video') { el.defaultMuted = true; el.muted = true; el.controls = true; el.autoplay = true; el.playsInline = true; el.loop = true; gaplessLoop(el); }
+    if (m.kind === 'video') { lockAudio(el); el.controls = true; el.autoplay = true; el.playsInline = true; el.loop = true; gaplessLoop(el); }
     else { el.alt = ''; el.draggable = false; }
     el.src = curUrl;
     vstage.appendChild(el);
@@ -1298,6 +1314,13 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   }
   $('#storageOpen').onclick = async () => { closeMenus(); $('#storageDlg').showModal(); await refreshStorageInfo(); };
   $('#storageRefresh').onclick = refreshStorageInfo;
+  (() => {
+    const on = $('#audOn'), vol = $('#audVol'), box = $('#audVolBox'), n = $('#audVolN');
+    const sync = () => { box.style.opacity = on.checked ? 1 : .4; vol.disabled = !on.checked; n.textContent = vol.value + '%'; };
+    $('#audioOpen').onclick = () => { closeMenus(); const a = audGet(); on.checked = a.on; vol.value = Math.round(a.vol * 100); sync(); $('#audDlg').showModal(); };
+    const save = () => { try { localStorage.setItem('velora-aon', on.checked ? '1' : '0'); localStorage.setItem('velora-avol', String(vol.value / 100)); } catch (e) {} sync(); };
+    on.onchange = save; vol.oninput = save; $('#audClose').onclick = () => $('#audDlg').close();
+  })();
   $('#storageClose').onclick = () => $('#storageDlg').close();
 
   /* ---------- wiring ---------- */
@@ -1389,11 +1412,11 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     const n = +el.dataset.n, z = rZ, old = rendering.get(n);
     if (old && old.z === z) return;
     if (old && old.task) { try { old.task.cancel(); } catch (e) {} }
-    const doc = rDoc, rec = { z, task: null }; rendering.set(n, rec);
+    const doc = rDoc, rec = { z, task: null, t0: Date.now() }; rendering.set(n, rec);
     try {
       const page = await doc.getPage(n); if (rec !== rendering.get(n)) return;
       const v1 = page.getViewport({ scale: 1 }), cssW = el.clientWidth || 300, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      const sc = Math.min(cssW * dpr / v1.width, Math.sqrt(9e6 / (v1.width * v1.height)));
+      const sc = Math.min(cssW * dpr / v1.width, Math.sqrt(4e6 / (v1.width * v1.height)));
       const vp = page.getViewport({ scale: sc });
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(vp.width)); c.height = Math.max(1, Math.round(vp.height));
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
@@ -1405,6 +1428,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   function unrenderPg(el) {
     const n = +el.dataset.n, cur = rendering.get(n);
     if (cur) { try { cur.task && cur.task.cancel(); } catch (e) {} rendering.delete(n); }
+    const cv = el.firstChild; if (cv && cv.tagName === 'CANVAS') { cv.width = cv.height = 0; }   // free canvas memory right away (phones drop big canvases -> white pages)
     el.replaceChildren();
   }
   function currentPage() {
@@ -1430,8 +1454,9 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     if (!rDoc || reader.hidden) return;
     const kids = pcol.children, a = Math.max(0, rCur - 8), b = Math.min(kids.length, rCur + 8), pr = pagesEl.getBoundingClientRect();
     for (let i = a; i < b; i++) {
-      const el = kids[i], n = i + 1; if (el.firstChild || rendering.has(n)) continue;
-      const q = el.getBoundingClientRect(); if (q.bottom > pr.top - 1500 && q.top < pr.bottom + 1500) renderPg(el);
+      const el = kids[i], n = i + 1; if (el.firstChild) continue;
+      const cur = rendering.get(n); if (cur) { if (Date.now() - cur.t0 < 10000) continue; try { cur.task && cur.task.cancel(); } catch (e) {} rendering.delete(n); }   // stuck render -> retry
+      const q = el.getBoundingClientRect(); if (q.bottom > pr.top - 1000 && q.top < pr.bottom + 1000) renderPg(el);
     }
   }
   function schedRerender() {
@@ -1500,7 +1525,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       const frag = document.createDocumentFragment();
       for (let i = 1; i <= n; i++) { const d = document.createElement('div'); d.className = 'pg'; d.dataset.n = i; d.style.setProperty('--r', r1); frag.appendChild(d); }
       pcol.appendChild(frag);
-      rIO = new IntersectionObserver(es => es.forEach(en => en.isIntersecting ? renderPg(en.target) : unrenderPg(en.target)), { root: pagesEl, rootMargin: '1500px 0px' });
+      rIO = new IntersectionObserver(es => es.forEach(en => en.isIntersecting ? renderPg(en.target) : unrenderPg(en.target)), { root: pagesEl, rootMargin: '1000px 0px' });
       pcol.querySelectorAll('.pg').forEach(d => rIO.observe(d));
       busy.hidden = true; $('#rPg').textContent = '1 / ' + n;
       clearInterval(rSweepI); rSweepI = setInterval(sweepPages, 1200);
