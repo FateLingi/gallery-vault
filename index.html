@@ -163,10 +163,10 @@ header .lockbtn svg,.actions .lockbtn svg{display:block}
 #ovEd[hidden]{display:none}
 #ovText{width:100%; min-height:48px; resize:none; background:var(--panel2); color:var(--text); border:1px solid transparent; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px}
 #ovText:focus{border-color:var(--accent); outline:none}
-#ovSw{display:flex; gap:9px; overflow-x:auto; align-items:center; padding:2px 1px}
-#ovSw .sw{flex:0 0 auto; width:28px; height:28px; min-width:0; padding:0; border-radius:50%; border:2px solid transparent; box-shadow:0 0 0 1px rgba(128,128,128,.6)}
-#ovSw .sw.on{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
-#ovSw input[type=color]{flex:0 0 auto; width:30px; height:30px; padding:0; border:0; background:none}
+#ovSw,#ovOsw{display:flex; gap:9px; overflow-x:auto; align-items:center; padding:2px 1px}
+#ovSw .sw,#ovOsw .sw{flex:0 0 auto; width:28px; height:28px; min-width:0; padding:0; border-radius:50%; border:2px solid transparent; box-shadow:0 0 0 1px rgba(128,128,128,.6)}
+#ovSw .sw.on,#ovOsw .sw.on{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
+#ovSw input[type=color],#ovOsw input[type=color]{flex:0 0 auto; width:30px; height:30px; padding:0; border:0; background:none}
 .ovop{display:flex; align-items:center; gap:8px; font-size:.85rem; color:var(--muted)}
 .ovop input{flex:1; width:auto}
 .ovop b{min-width:2.2em; text-align:right; color:var(--text)}
@@ -388,6 +388,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   <div id="ovEd" hidden>
     <textarea id="ovText" rows="2" maxlength="300" placeholder="ป้อนข้อความ"></textarea>
     <div id="ovSw"></div>
+    <div id="ovOl" hidden><div class="ovop"><span>สีเค้าโครง</span></div><div id="ovOsw"></div></div>
     <div class="ovop"><span>ความโปร่งแสง</span><input id="ovOp" type="range" min="10" max="100" step="1" value="100"><b id="ovOpv">100</b></div>
     <div class="ovrow"><button id="ovB" type="button"><b>B</b> ตัวหนา</button><button id="ovL" type="button">เค้าโครง</button><button id="ovDone" type="button" class="primary">เสร็จ</button></div>
     <div class="ovrow" id="ovAl"><button type="button" data-a="l">ชิดซ้าย</button><button type="button" data-a="c">กึ่งกลาง</button><button type="button" data-a="r">ชิดขวา</button></div>
@@ -1089,7 +1090,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       if (!o || typeof o !== 'object') continue;
       const t = String(o.t == null ? '' : o.t).slice(0, 300); if (!t.trim()) continue;
       out.push({ i: out.length + 1, t, x: num(o.x, -.5, 1.5, .5), y: num(o.y, -.5, 1.5, .5), s: num(o.s, .015, .5, .07), r: num(o.r, -720, 720, 0),
-        c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c.toLowerCase() : '#ffffff', o: Math.round(num(o.o, 10, 100, 100)), b: o.b ? 1 : 0, l: o.l ? 1 : 0, a: o.a === 'l' || o.a === 'r' ? o.a : 'c' });
+        c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c.toLowerCase() : '#ffffff', o: Math.round(num(o.o, 10, 100, 100)), b: o.b ? 1 : 0, l: o.l ? 1 : 0, lc: /^#[0-9a-f]{6}$/i.test(o.lc) ? o.lc.toLowerCase() : '', a: o.a === 'l' || o.a === 'r' ? o.a : 'c' });
     }
     return out.length ? out : null;
   }
@@ -1102,8 +1103,8 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
     return { l: r.left - st.left + (r.width - w) / 2, t: r.top - st.top + (r.height - h) / 2, w, h };
   }
-  function outlineShadow(c) {
-    const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255, oc = lum > .6 ? '#000' : '#fff', d = .05, z = [];
+  function outlineShadow(c, lc) {
+    const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255, oc = lc || (lum > .6 ? '#000' : '#fff'), d = .05, z = [];
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; z.push((Math.cos(a) * d).toFixed(3) + 'em ' + (Math.sin(a) * d).toFixed(3) + 'em 0 ' + oc); }
     return z.join(',');
   }
@@ -1113,7 +1114,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     tx.style.fontSize = Math.max(8, it.s * R.w) + 'px'; tx.style.maxWidth = R.w * .9 + 'px';
     tx.style.color = it.c; tx.style.fontWeight = it.b ? '800' : '400'; tx.style.opacity = it.o / 100;
     tx.style.textAlign = it.a === 'l' ? 'left' : it.a === 'r' ? 'right' : 'center';
-    tx.style.textShadow = it.l ? outlineShadow(it.c) : 'none';
+    tx.style.textShadow = it.l ? outlineShadow(it.c, it.lc) : 'none';
     el.style.left = (R.l + it.x * R.w) + 'px'; el.style.top = (R.t + it.y * R.h) + 'px';
     el.style.transform = 'translate(-50%,-50%) rotate(' + it.r + 'deg)';
   }
@@ -1151,6 +1152,9 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     $('#ovAl').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === it.a));
     $('#ovSw').querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === it.c));
     $('#ovCust').value = it.c;
+    $('#ovOl').hidden = !it.l;
+    $('#ovOsw').querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === it.lc));
+    $('#ovCust2').value = it.lc || '#000000';
   }
   function openEd(focus) {
     const it = ovGet(ovSel); if (!it) return;
@@ -1174,9 +1178,14 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     const sw = $('#ovSw');
     OV_COLORS.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.dataset.c = c; b.style.background = c; sw.appendChild(b); });
     const ci = document.createElement('input'); ci.type = 'color'; ci.id = 'ovCust'; ci.value = '#ffffff'; ci.setAttribute('aria-label', 'เลือกสีเอง'); sw.appendChild(ci);
+    const osw = $('#ovOsw');
+    OV_COLORS.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.dataset.c = c; b.style.background = c; osw.appendChild(b); });
+    const ci2 = document.createElement('input'); ci2.type = 'color'; ci2.id = 'ovCust2'; ci2.value = '#000000'; ci2.setAttribute('aria-label', 'เลือกสีเค้าโครงเอง'); osw.appendChild(ci2);
     const upd = fn => { const it = ovGet(ovSel); if (!it) return; fn(it); syncEd(it); layoutOv(); ovChanged(); };
     sw.addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) upd(it => { it.c = b.dataset.c; }); });
     ci.addEventListener('input', () => upd(it => { it.c = ci.value; }));
+    osw.addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) upd(it => { it.lc = b.dataset.c; }); });
+    ci2.addEventListener('input', () => upd(it => { it.lc = ci2.value; }));
     ovText.addEventListener('input', () => { const it = ovGet(ovSel); if (it) { it.t = ovText.value; layoutOv(); ovChanged(); } });
     $('#ovOp').addEventListener('input', e => upd(it => { it.o = +e.target.value; }));
     $('#ovB').onclick = () => upd(it => { it.b = it.b ? 0 : 1; });
@@ -1187,7 +1196,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       if (vId === null || !ovRect()) return;
       if (vOv.length >= 40) { setStatus('ใส่ข้อความได้สูงสุด 40 กล่อง'); return; }
       vov.style.display = ''; $('#vovhide').textContent = 'ซ่อนข้อความ';
-      const it = { i: Math.max(0, ...vOv.map(o => o.i)) + 1, t: 'ป้อนข้อความ', x: .5, y: .5, s: .07, r: 0, c: '#ffffff', o: 100, b: 0, l: 1, a: 'c' };
+      const it = { i: Math.max(0, ...vOv.map(o => o.i)) + 1, t: 'ป้อนข้อความ', x: .5, y: .5, s: .07, r: 0, c: '#ffffff', o: 100, b: 0, l: 1, lc: '#000000', a: 'c' };
       vOv.push(it); ovSel = it.i; renderOv(); ovChanged(); openEd(true);
     };
     $('#vovhide').onclick = () => { const h = vov.style.display === 'none'; vov.style.display = h ? '' : 'none'; $('#vovhide').textContent = h ? 'ซ่อนข้อความ' : 'แสดงข้อความ'; if (!h) ovDeselect(); };
