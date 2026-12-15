@@ -158,21 +158,26 @@ header .lockbtn svg,.actions .lockbtn svg{display:block}
 .ovh{display:none; position:absolute; width:28px; height:28px; border-radius:50%; background:#fff; color:#111; font-size:15px; line-height:28px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.6); touch-action:none}
 .ovi.sel .ovh{display:block}
 .ovh[data-h=copy]{left:-15px; top:-15px} .ovh[data-h=del]{right:-15px; top:-15px} .ovh[data-h=scale]{right:-15px; bottom:-15px; cursor:nwse-resize}
-#viewer.oved #vbar{display:none}
-#ovEd{width:100%; max-width:720px; margin:0 auto; padding:8px 12px 12px; background:var(--panel); border-top:1px solid var(--panel2); display:flex; flex-direction:column; gap:8px}
+#viewer.oved #vbar,#viewer.oved .vnav{display:none}
+#ovEd{width:100%; max-width:720px; margin:0 auto; padding:8px 12px calc(10px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--panel2); display:flex; flex-direction:column; gap:7px}
 #ovEd[hidden]{display:none}
-#ovText{width:100%; min-height:48px; resize:none; background:var(--panel2); color:var(--text); border:1px solid transparent; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px}
+#ovText{width:100%; height:52px; min-height:0; resize:none; background:var(--panel2); color:var(--text); border:1px solid transparent; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px}
 #ovText:focus{border-color:var(--accent); outline:none}
-#ovSw,#ovOsw{display:flex; gap:9px; overflow-x:auto; align-items:center; padding:2px 1px}
-#ovSw .sw,#ovOsw .sw{flex:0 0 auto; width:28px; height:28px; min-width:0; padding:0; border-radius:50%; border:2px solid transparent; box-shadow:0 0 0 1px rgba(128,128,128,.6)}
-#ovSw .sw.on,#ovOsw .sw.on{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
-#ovSw input[type=color],#ovOsw input[type=color]{flex:0 0 auto; width:30px; height:30px; padding:0; border:0; background:none}
-.ovop{display:flex; align-items:center; gap:8px; font-size:.85rem; color:var(--muted)}
-.ovop input{flex:1; width:auto}
+#ovSw,#ovOsw{display:flex; justify-content:space-between; align-items:center; gap:4px; padding:4px 3px}
+#ovSw .sw,#ovOsw .sw{flex:0 0 auto; width:26px; height:26px; min-width:0; min-height:0; padding:0; margin:0; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(128,128,128,.6)}
+#ovSw .sw.on,#ovOsw .sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+#ovSw input[type=color],#ovOsw input[type=color]{flex:0 0 auto; width:26px; height:26px; min-width:0; min-height:0; padding:0; margin:0; border:0; border-radius:50%; background:none}
+#ovSw input[type=color]::-webkit-color-swatch-wrapper,#ovOsw input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#ovSw input[type=color]::-webkit-color-swatch,#ovOsw input[type=color]::-webkit-color-swatch{border:1px solid rgba(128,128,128,.6); border-radius:50%}
+.ovlab{font-size:.72rem; color:var(--muted); margin:-2px 0 -3px 2px}
+.ovop{display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--muted)}
+.ovop input{flex:1; width:auto; min-width:0; margin:0}
 .ovop b{min-width:2.2em; text-align:right; color:var(--text)}
-.ovrow{display:flex; gap:6px}
-.ovrow button{flex:1; min-width:0; padding:8px 4px; font-size:.9rem; border-radius:8px; background:var(--panel2); color:var(--text); border:0}
+.ovrow{display:flex; gap:5px}
+.ovrow button{flex:1; min-width:0; min-height:0; height:38px; padding:0 4px; font-size:.85rem; border-radius:8px; background:var(--panel2); color:var(--text); border:0; display:flex; align-items:center; justify-content:center}
+.ovrow button.ic{flex:0 0 40px}
 .ovrow button.on,.ovrow button.primary{background:var(--accent); color:var(--on-accent)}
+.ovrow svg{width:18px; height:18px; stroke:currentColor; stroke-width:2; stroke-linecap:round; fill:none}
 .tag-panel{margin-top:8px; border:1px solid var(--panel2); border-radius:8px; background:rgba(0,0,0,.08); overflow:hidden}
 .tag-panel summary{cursor:pointer; padding:7px 10px; color:var(--muted); font-size:.88rem; list-style:none}
 .tag-panel summary::-webkit-details-marker{display:none}
@@ -388,10 +393,9 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   <div id="ovEd" hidden>
     <textarea id="ovText" rows="2" maxlength="300" placeholder="ป้อนข้อความ"></textarea>
     <div id="ovSw"></div>
-    <div id="ovOl" hidden><div class="ovop"><span>สีเค้าโครง</span></div><div id="ovOsw"></div></div>
+    <div id="ovOl" hidden><div class="ovlab">สีเค้าโครง</div><div id="ovOsw"></div></div>
     <div class="ovop"><span>ความโปร่งแสง</span><input id="ovOp" type="range" min="10" max="100" step="1" value="100"><b id="ovOpv">100</b></div>
-    <div class="ovrow"><button id="ovB" type="button"><b>B</b> ตัวหนา</button><button id="ovL" type="button">เค้าโครง</button><button id="ovDone" type="button" class="primary">เสร็จ</button></div>
-    <div class="ovrow" id="ovAl"><button type="button" data-a="l">ชิดซ้าย</button><button type="button" data-a="c">กึ่งกลาง</button><button type="button" data-a="r">ชิดขวา</button></div>
+    <div class="ovrow"><button id="ovB" type="button" aria-label="ตัวหนา"><b>B</b></button><button id="ovL" type="button">เค้าโครง</button><span id="ovAl" style="display:contents"><button type="button" class="ic" data-a="l" aria-label="ชิดซ้าย"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg></button><button type="button" class="ic" data-a="c" aria-label="กึ่งกลาง"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5 18h14"/></svg></button><button type="button" class="ic" data-a="r" aria-label="ชิดขวา"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M6 18h14"/></svg></button></span><button id="ovDone" type="button" class="primary">เสร็จ</button></div>
   </div>
   <div id="vbar">
     <textarea id="vcap" rows="6" maxlength="2000" placeholder="เขียนข้อความ..."></textarea>
