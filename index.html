@@ -268,6 +268,42 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 #sPage .cv{width:min(220px,60%); aspect-ratio:3/4; object-fit:cover; border-radius:8px; display:block; margin:6px auto 18px}
 #sPage h1{font-size:2rem; line-height:1.25; margin:0 0 18px; text-align:center}
 #sPage .tx{font-size:var(--fs,1.05rem); line-height:1.95; white-space:pre-wrap; word-break:break-word}
+
+/* dossier: black case file */
+#dos{position:fixed; inset:0; z-index:24; overflow:auto; background:rgba(0,0,0,.92);
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.dbook{max-width:1040px; margin:0 auto; background:#0d0d0e; color:#e6e1d6; border:1px solid #2c2b28; border-radius:6px; box-shadow:0 24px 70px #000}
+.dhead{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid #2c2b28}
+.dhead b{letter-spacing:.14em; color:#b9a77c; font-size:.9rem}
+.dstamp{border:2px solid #8e2b2b; color:#c25252; padding:1px 10px; font-weight:800; letter-spacing:.2em; font-size:.78rem; transform:rotate(-3deg)}
+.dpages{display:grid; grid-template-columns:1fr 1fr}
+.dleft{padding:18px; border-right:1px solid #2c2b28; display:flex}
+#dPhoto{flex:1; width:100%; aspect-ratio:3/4; padding:0; background:#151516; border:1px solid #3a382f; border-radius:2px; overflow:hidden; color:#77736a; display:flex; align-items:center; justify-content:center}
+#dPhoto img{width:100%; height:100%; object-fit:contain; display:block; pointer-events:none}
+.dright{padding:18px 20px; display:flex; flex-direction:column; gap:12px; min-width:0}
+.dgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.dright label{font-size:.72rem; letter-spacing:.1em; color:#8f897a; display:block; min-width:0}
+.dright input,.dright select,.dright textarea{width:100%; font:inherit; font-size:1rem; color:#e6e1d6; background:transparent; border:0; border-bottom:1px solid #3a382f; border-radius:0; padding:5px 2px}
+.dright option{background:#151516}
+.dright input:focus,.dright select:focus,.dright textarea:focus{outline:none; border-bottom-color:#b9a77c}
+#dName{font-size:1.6rem; font-weight:700}
+#dBio{flex:1; min-height:320px; resize:vertical; border:0; line-height:32px; padding:0 2px;
+  background:repeating-linear-gradient(transparent 0 31px,#26251f 31px 32px); background-attachment:local}
+.dfoot{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; border-top:1px solid #2c2b28}
+.dfoot button{background:#19191a; color:#e6e1d6; border:1px solid #34332e; border-radius:3px}
+.dfoot button:disabled{opacity:.35; cursor:default}
+.dfoot .sp{flex:1}
+#dDel{color:#d86a6a}
+@media (max-width:700px){
+  #dos{padding-left:6px; padding-right:6px}
+  .dpages{grid-template-columns:1fr}
+  .dleft{border-right:0; border-bottom:1px solid #2c2b28; padding:12px; justify-content:center}
+  #dPhoto{flex:none; width:min(100%,300px)}
+  .dright{padding:14px}
+  #dBio{min-height:256px}
+  .dfoot .sp{display:none}
+  .dfoot button{flex:1 1 30%; padding:8px 6px}
+}
 </style>
 </head>
 <body>
@@ -282,6 +318,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     <details class="more">
       <summary aria-label="เมนูเพิ่มเติม">⋯</summary>
       <div class="menu">
+        <button id="dosOpen" type="button">แฟ้มเด็กดี</button>
         <button id="writeStory" type="button">เขียนเรื่องราว</button>
         <button id="export" type="button">ส่งออกไฟล์สำรอง (.galv)</button>
         <button id="import" type="button">นำเข้าไฟล์สำรอง (.galv)</button>
@@ -445,6 +482,31 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 <input id="coverIn" type="file" accept="image/*" hidden>
 <input id="backupIn" type="file" accept=".galv" hidden>
 
+<div id="dos" hidden>
+  <div class="dbook">
+    <div class="dhead"><b>แฟ้มคนพิเศษ · <span id="dNo"></span></b><span class="dstamp">ลับ</span></div>
+    <div class="dpages">
+      <div class="dleft"><button id="dPhoto" type="button" aria-label="รูปประจำแฟ้ม"></button></div>
+      <div class="dright" id="dForm">
+        <div class="dgrid">
+          <label>จำนวนคน<input id="dCount" type="number" min="1" max="99" inputmode="numeric"></label>
+          <label>เพศ<select id="dGender"><option value="">ไม่ระบุ</option><option>หญิง</option><option>ชาย</option><option>อื่น ๆ</option></select></label>
+          <label>อายุ<input id="dAge" maxlength="20" placeholder="ไม่ระบุ"></label>
+        </div>
+        <label>ชื่อ<input id="dName" maxlength="80"></label>
+        <label for="dBio">ประวัติ นิสัย เรื่องราว</label>
+        <textarea id="dBio" maxlength="20000"></textarea>
+      </div>
+    </div>
+    <div class="dfoot">
+      <button id="dPrev" type="button" aria-label="แฟ้มก่อนหน้า">‹</button><span id="dPos"></span><button id="dNext" type="button" aria-label="แฟ้มถัดไป">›</button>
+      <button id="dAdd" type="button">+ เพิ่มคน</button><span class="sp"></span>
+      <button id="dPick" type="button">เปลี่ยนรูป</button><button id="dNoPic" type="button">ลบรูป</button><button id="dDel" type="button">ลบคนนี้</button><button id="dClose" type="button">ปิด</button>
+    </div>
+  </div>
+  <input id="dIn" type="file" accept="image/*" hidden>
+</div>
+
 <!-- stories -->
 <div class="sov" id="sEd" hidden><div class="ssheet">
   <h2 id="sEdHead">เขียนเรื่องราว</h2>
@@ -521,7 +583,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   /* ---------- storage ---------- */
   function openDB() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('gallery-v1', 3);
+      const r = indexedDB.open('gallery-v1', 4);
       r.onupgradeneeded = e => {
         const d = r.result;
         if (e.oldVersion < 1) {
@@ -529,6 +591,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
           d.createObjectStore('files', { keyPath: 'id' });
         }
         if (e.oldVersion < 2) d.createObjectStore('folders', { keyPath: 'id', autoIncrement: true });
+        if (e.oldVersion < 4) d.createObjectStore('people', { keyPath: 'id', autoIncrement: true });
       };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
@@ -706,6 +769,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     if (target === null) showHome(); else showFolder(target);
   }
   window.addEventListener('popstate', () => {
+    if (!dos.hidden) { closeDossier(true); return; }
     if (!sRd.hidden) { closeStory(true); return; }
     if (!reader.hidden) { closeReader(true); return; }
     if (!viewer.hidden) { closeViewer(true); return; }
@@ -1239,11 +1303,83 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   });
   window.addEventListener('resize', () => { if (!viewer.hidden) applyZoom(false); });
 
+  /* ---------- dossier: one record per person, photo + history ---------- */
+  const dos = $('#dos'), dIn = $('#dIn');
+  const dFields = { name: $('#dName'), bio: $('#dBio'), gender: $('#dGender'), age: $('#dAge'), count: $('#dCount') };
+  let dList = [], dI = 0, dUrl = null, dT = 0, dDirty = false, dPushed = false;
+  const allPeople = () => req(store('people').getAll());
+  const putPerson = p => req(store('people', 'readwrite').put(p));
+  async function dSave() {
+    clearTimeout(dT);
+    const p = dList[dI]; if (!p || !dDirty) return;
+    dDirty = false;
+    try { await putPerson(p); } catch (e) { dDirty = true; setStatus('บันทึกแฟ้มไม่สำเร็จ'); }
+  }
+  function dShow() {
+    const p = dList[dI];
+    if (dUrl) { URL.revokeObjectURL(dUrl); dUrl = null; }
+    const box = $('#dPhoto'); box.innerHTML = '';
+    if (p && p.photo) { dUrl = URL.createObjectURL(p.photo); const i = document.createElement('img'); i.alt = ''; i.src = dUrl; box.appendChild(i); }
+    else box.textContent = p ? 'แตะเพื่อแนบรูป หรือลากรูปมาวาง' : 'กด "+ เพิ่มคน" เพื่อเปิดแฟ้มแรก';
+    for (const k in dFields) { dFields[k].value = p ? p[k] : ''; dFields[k].disabled = !p; }
+    $('#dNo').textContent = p ? 'แฟ้มเลขที่ ' + String(dI + 1).padStart(3, '0') : 'ยังว่าง';
+    $('#dPos').textContent = (p ? dI + 1 : 0) + ' / ' + dList.length;
+    $('#dPrev').disabled = dI <= 0; $('#dNext').disabled = dI >= dList.length - 1;
+    box.disabled = $('#dPick').disabled = $('#dDel').disabled = !p;
+    $('#dNoPic').disabled = !(p && p.photo);
+  }
+  for (const k in dFields) dFields[k].addEventListener('input', () => {
+    const p = dList[dI]; if (!p) return;
+    p[k] = dFields[k].value; dDirty = true; clearTimeout(dT); dT = setTimeout(dSave, 600);
+  });
+  async function openDossier() {
+    closeMenus();
+    dList = (await allPeople()).filter(p => !!p.cv === (space === 1)); dI = 0; dShow(); dos.hidden = false; dos.scrollTop = 0;
+    try { history.pushState({ d: 1, f: curFolder }, ''); dPushed = true; } catch (e) { dPushed = false; }
+  }
+  function closeDossier(fromPop) {
+    if (dos.hidden) return;
+    dSave(); dos.hidden = true;
+    if (dUrl) { URL.revokeObjectURL(dUrl); dUrl = null; }
+    if (dPushed && !fromPop) { dPushed = false; history.back(); } else dPushed = false;
+  }
+  async function dGo(i) { await dSave(); dI = i; dShow(); }
+  async function dSetPhoto(file) {
+    const p = dList[dI]; if (!p || !file) return;
+    try { p.photo = (await imageThumb(file, 1600)).thumb; await putPerson(p); if (dList[dI] === p) dShow(); }
+    catch (e) { setStatus('ใช้รูปนี้ไม่ได้'); }
+  }
+  $('#dosOpen').onclick = openDossier;
+  $('#dClose').onclick = () => closeDossier();
+  $('#dPrev').onclick = () => dGo(dI - 1);
+  $('#dNext').onclick = () => dGo(dI + 1);
+  $('#dAdd').onclick = async () => {
+    await dSave();
+    const p = { name: '', bio: '', gender: '', age: '', count: '1', photo: null, created: Date.now() };
+    if (space === 1) p.cv = 1;
+    try { p.id = await putPerson(p); } catch (e) { setStatus('เพิ่มแฟ้มไม่สำเร็จ'); return; }
+    dList.push(p); dI = dList.length - 1; dShow();
+  };
+  $('#dDel').onclick = async () => {
+    const p = dList[dI]; if (!p || !confirm('ลบแฟ้มของคนนี้?')) return;
+    clearTimeout(dT); dDirty = false;
+    try { await req(store('people', 'readwrite').delete(p.id)); } catch (e) { setStatus('ลบไม่สำเร็จ'); return; }
+    dList.splice(dI, 1); dI = Math.max(0, Math.min(dI, dList.length - 1)); dShow();
+  };
+  $('#dPhoto').onclick = $('#dPick').onclick = () => pickFile(dIn);
+  dIn.onchange = () => { const f = dIn.files[0]; dSetPhoto(f).finally(() => { dIn.value = ''; }); };
+  $('#dNoPic').onclick = async () => { const p = dList[dI]; if (!p || !confirm('ลบรูปออกจากแฟ้มนี้?')) return; p.photo = null; await putPerson(p); dShow(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !dos.hidden) closeDossier(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) dSave(); });
+  window.addEventListener('pagehide', dSave);
+
   /* ---------- backup ---------- */
   async function buildBackup() {
     const ids = [...byId.keys()].sort((a, b) => a - b);
     const fl = [...folders.values()].sort((a, b) => a.id - b.id);
-    if (!ids.length && !fl.length) { setStatus('ยังไม่มีข้อมูลให้ส่งออก'); return null; }
+    await dSave();
+    const people = await allPeople();
+    if (!ids.length && !fl.length && !people.length) { setStatus('ยังไม่มีข้อมูลให้ส่งออก'); return null; }
     const enc = new TextEncoder(), parts = [enc.encode('GALV3\n')];
     const push = (h, b) => {
       const hb = enc.encode(JSON.stringify(h));
@@ -1251,6 +1387,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       parts.push(len, hb); if (b) parts.push(b);
     };
     for (const f of fl) push({ t: 'f', id: f.id, cv: f.cv ? 1 : 0, name: f.name, mime: f.cover ? f.cover.type : '', size: f.cover ? f.cover.size : 0 }, f.cover);
+    for (const p of people) push({ t: 'p', cv: p.cv ? 1 : 0, name: p.name, bio: p.bio, gender: p.gender, age: p.age, count: p.count, created: p.created, mime: p.photo ? p.photo.type : '', size: p.photo ? p.photo.size : 0 }, p.photo);
     let n = 0;
     for (const id of ids) {
       setStatus(`กำลังเตรียมไฟล์สำรอง ${++n}/${ids.length}`, 0);
@@ -1279,8 +1416,8 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       if (!confirm('การนำเข้าจะเขียนทับข้อมูลเดิมทั้งหมดในแกลเลอรีนี้ (รูป วิดีโอ และแฟ้มที่มีอยู่จะถูกแทนที่ด้วยข้อมูลในไฟล์สำรอง)\nทำต่อไหม?')) { setStatus('ยกเลิกการนำเข้า'); return; }
       setStatus('กำลังล้างข้อมูลเดิม...', 0);
       await new Promise((res, rej) => {
-        const tx = db.transaction(['meta', 'files', 'folders'], 'readwrite');
-        tx.objectStore('meta').clear(); tx.objectStore('files').clear(); tx.objectStore('folders').clear();
+        const tx = db.transaction(['meta', 'files', 'folders', 'people'], 'readwrite');
+        tx.objectStore('meta').clear(); tx.objectStore('files').clear(); tx.objectStore('folders').clear(); tx.objectStore('people').clear();
         tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error);
       });
       byId.clear(); folders.clear(); curFolder = null;
@@ -1294,6 +1431,8 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
           const f = { ...(head.cv ? { cv: 1 } : {}), name: head.name || 'แฟ้ม', cover: head.size ? new Blob([blob], { type: head.mime }) : null, created: Date.now() + n };
           f.id = await req(store('folders', 'readwrite').add(f));
           folders.set(f.id, f); map.set(head.id, f.id);
+        } else if (head.t === 'p') {
+          await putPerson({ ...(head.cv ? { cv: 1 } : {}), name: head.name || '', bio: head.bio || '', gender: head.gender || '', age: head.age || '', count: head.count || '1', created: head.created || Date.now(), photo: head.size ? new Blob([blob], { type: head.mime }) : null });
         } else {
           const fid = head.t === 'i' && head.folder ? (map.get(head.folder) || UNFILED) : UNFILED;
           await addOne(blob, head.caption, fid, head.tags || [], !!head.cv, { name: head.name, lp: head.lp }); count++;
@@ -1365,7 +1504,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   let dragDepth = 0;
   const clearOver = () => fgrid.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
   const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  window.addEventListener('dragenter', e => { if (hasFiles(e)) { dragDepth++; if (curFolder !== null) $('#drop').hidden = false; } });
+  window.addEventListener('dragenter', e => { if (hasFiles(e)) { dragDepth++; if (curFolder !== null && dos.hidden) $('#drop').hidden = false; } });
   window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { $('#drop').hidden = true; clearOver(); } });
   window.addEventListener('dragover', e => {
     e.preventDefault();
@@ -1377,6 +1516,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   window.addEventListener('drop', e => {
     e.preventDefault(); dragDepth = 0; $('#drop').hidden = true; clearOver();
     if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    if (!dos.hidden) { dSetPhoto(e.dataTransfer.files[0]); return; }
     if (curFolder === null) {
       const card = e.target.closest && e.target.closest('.fcard');
       if (card) addFiles(e.dataTransfer.files, +card.dataset.id);
@@ -1783,6 +1923,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   function setSpace(n) {
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     if (!sRd.hidden) closeStory(true);
+    closeDossier(true);
     sEd.hidden = true; sCr.hidden = true;
     if (!reader.hidden) closeReader(true);
     if (!viewer.hidden) closeViewer(true);
