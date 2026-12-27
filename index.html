@@ -281,7 +281,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 #dPhoto{flex:1; width:100%; aspect-ratio:3/4; padding:0; background:#151516; border:1px solid #3a382f; border-radius:2px; overflow:hidden; color:#77736a; display:flex; align-items:center; justify-content:center}
 #dPhoto img{width:100%; height:100%; object-fit:contain; display:block; pointer-events:none}
 .dright{padding:18px 20px; display:flex; flex-direction:column; gap:12px; min-width:0}
-.dgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.dgrid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
 .dright label{font-size:.72rem; letter-spacing:.1em; color:#8f897a; display:block; min-width:0}
 .dright input,.dright select,.dright textarea{width:100%; font:inherit; font-size:1rem; color:#e6e1d6; background:transparent; border:0; border-bottom:1px solid #3a382f; border-radius:0; padding:5px 2px}
 .dright option{background:#151516}
@@ -318,7 +318,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     <details class="more">
       <summary aria-label="เมนูเพิ่มเติม">⋯</summary>
       <div class="menu">
-        <button id="dosOpen" type="button">แฟ้มเด็กดี</button>
+        <button id="dosOpen" type="button">แฟ้มคนพิเศษ</button>
         <button id="writeStory" type="button">เขียนเรื่องราว</button>
         <button id="export" type="button">ส่งออกไฟล์สำรอง (.galv)</button>
         <button id="import" type="button">นำเข้าไฟล์สำรอง (.galv)</button>
@@ -489,7 +489,6 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       <div class="dleft"><button id="dPhoto" type="button" aria-label="รูปประจำแฟ้ม"></button></div>
       <div class="dright" id="dForm">
         <div class="dgrid">
-          <label>จำนวนคน<input id="dCount" type="number" min="1" max="99" inputmode="numeric"></label>
           <label>เพศ<select id="dGender"><option value="">ไม่ระบุ</option><option>หญิง</option><option>ชาย</option><option>อื่น ๆ</option></select></label>
           <label>อายุ<input id="dAge" maxlength="20" placeholder="ไม่ระบุ"></label>
         </div>
@@ -1305,7 +1304,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 
   /* ---------- dossier: one record per person, photo + history ---------- */
   const dos = $('#dos'), dIn = $('#dIn');
-  const dFields = { name: $('#dName'), bio: $('#dBio'), gender: $('#dGender'), age: $('#dAge'), count: $('#dCount') };
+  const dFields = { name: $('#dName'), bio: $('#dBio'), gender: $('#dGender'), age: $('#dAge') };
   let dList = [], dI = 0, dUrl = null, dT = 0, dDirty = false, dPushed = false;
   const allPeople = () => req(store('people').getAll());
   const putPerson = p => req(store('people', 'readwrite').put(p));
@@ -1355,7 +1354,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   $('#dNext').onclick = () => dGo(dI + 1);
   $('#dAdd').onclick = async () => {
     await dSave();
-    const p = { name: '', bio: '', gender: '', age: '', count: '1', photo: null, created: Date.now() };
+    const p = { name: '', bio: '', gender: '', age: '', photo: null, created: Date.now() };
     if (space === 1) p.cv = 1;
     try { p.id = await putPerson(p); } catch (e) { setStatus('เพิ่มแฟ้มไม่สำเร็จ'); return; }
     dList.push(p); dI = dList.length - 1; dShow();
@@ -1387,7 +1386,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       parts.push(len, hb); if (b) parts.push(b);
     };
     for (const f of fl) push({ t: 'f', id: f.id, cv: f.cv ? 1 : 0, name: f.name, mime: f.cover ? f.cover.type : '', size: f.cover ? f.cover.size : 0 }, f.cover);
-    for (const p of people) push({ t: 'p', cv: p.cv ? 1 : 0, name: p.name, bio: p.bio, gender: p.gender, age: p.age, count: p.count, created: p.created, mime: p.photo ? p.photo.type : '', size: p.photo ? p.photo.size : 0 }, p.photo);
+    for (const p of people) push({ t: 'p', cv: p.cv ? 1 : 0, name: p.name, bio: p.bio, gender: p.gender, age: p.age, created: p.created, mime: p.photo ? p.photo.type : '', size: p.photo ? p.photo.size : 0 }, p.photo);
     let n = 0;
     for (const id of ids) {
       setStatus(`กำลังเตรียมไฟล์สำรอง ${++n}/${ids.length}`, 0);
@@ -1432,7 +1431,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
           f.id = await req(store('folders', 'readwrite').add(f));
           folders.set(f.id, f); map.set(head.id, f.id);
         } else if (head.t === 'p') {
-          await putPerson({ ...(head.cv ? { cv: 1 } : {}), name: head.name || '', bio: head.bio || '', gender: head.gender || '', age: head.age || '', count: head.count || '1', created: head.created || Date.now(), photo: head.size ? new Blob([blob], { type: head.mime }) : null });
+          await putPerson({ ...(head.cv ? { cv: 1 } : {}), name: head.name || '', bio: head.bio || '', gender: head.gender || '', age: head.age || '', created: head.created || Date.now(), photo: head.size ? new Blob([blob], { type: head.mime }) : null });
         } else {
           const fid = head.t === 'i' && head.folder ? (map.get(head.folder) || UNFILED) : UNFILED;
           await addOne(blob, head.caption, fid, head.tags || [], !!head.cv, { name: head.name, lp: head.lp }); count++;
