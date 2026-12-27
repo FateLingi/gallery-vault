@@ -287,8 +287,20 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
 .dright option{background:#151516}
 .dright input:focus,.dright select:focus,.dright textarea:focus{outline:none; border-bottom-color:#b9a77c}
 #dName{font-size:1.6rem; font-weight:700}
-#dBio{flex:1; min-height:320px; resize:vertical; border:0; line-height:32px; padding:0 2px;
+#dBio{flex:1; min-height:192px; resize:vertical; border:0; line-height:32px; padding:0 2px;
   background:repeating-linear-gradient(transparent 0 31px,#26251f 31px 32px); background-attachment:local}
+.dck{border:1px solid #2c2b28; padding:10px}
+.dck-head{display:flex; justify-content:space-between; font-size:.75rem; letter-spacing:.1em; color:#8f897a}
+#dChecks{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; margin:4px 0 8px}
+.ci{display:flex; align-items:flex-start; gap:6px; padding:6px 0; border-bottom:1px solid #26251f; min-width:0}
+.ci button{min-height:0; flex:none; padding:0; border-radius:2px; background:transparent}
+.ci .box{width:24px; height:24px; border:1px solid #6b6656; font-weight:800; line-height:1}
+.ci.on .box{background:#b9a77c; border-color:#b9a77c; color:#0d0d0e}
+.ci textarea{flex:1; min-width:0; resize:none; overflow:hidden; border:0; padding:0; line-height:24px}
+.ci.on textarea{color:#8f897a; text-decoration:line-through}
+.ci .x{width:20px; height:24px; color:#77736a}
+#dCkAdd{width:100%; background:#19191a; border:1px dashed #3a382f; border-radius:3px}
+#dCkAdd:disabled{opacity:.35}
 .dfoot{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; border-top:1px solid #2c2b28}
 .dfoot button{background:#19191a; color:#e6e1d6; border:1px solid #34332e; border-radius:3px}
 .dfoot button:disabled{opacity:.35; cursor:default}
@@ -300,7 +312,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   .dleft{border-right:0; border-bottom:1px solid #2c2b28; padding:12px; justify-content:center}
   #dPhoto{flex:none; width:min(100%,300px)}
   .dright{padding:14px}
-  #dBio{min-height:256px}
+  #dBio{min-height:192px}
   .dfoot .sp{display:none}
   .dfoot button{flex:1 1 30%; padding:8px 6px}
 }
@@ -495,6 +507,11 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
         <label>ชื่อ<input id="dName" maxlength="80"></label>
         <label for="dBio">ประวัติ นิสัย เรื่องราว</label>
         <textarea id="dBio" maxlength="20000"></textarea>
+        <div class="dck">
+          <div class="dck-head"><span>เช็คลิสต์</span><span id="dCkN"></span></div>
+          <div id="dChecks"></div>
+          <button id="dCkAdd" type="button">+ เพิ่มข้อ</button>
+        </div>
       </div>
     </div>
     <div class="dfoot">
@@ -1314,6 +1331,35 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     dDirty = false;
     try { await putPerson(p); } catch (e) { dDirty = true; setStatus('บันทึกแฟ้มไม่สำเร็จ'); }
   }
+  const dDirtySoon = () => { dDirty = true; clearTimeout(dT); dT = setTimeout(dSave, 600); };
+  const dFit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  function dCount() {
+    const c = (dList[dI] && dList[dI].checks) || [];
+    $('#dCkN').textContent = c.length ? c.filter(x => x.done).length + ' / ' + c.length : '';
+  }
+  function dChecks() {
+    const p = dList[dI], host = $('#dChecks'); host.innerHTML = '';
+    ((p && p.checks) || []).forEach(item => {
+      const row = document.createElement('div'); row.className = 'ci' + (item.done ? ' on' : '');
+      row.innerHTML = '<button class="box" type="button" role="checkbox" aria-label="ติ๊กถูก"></button><textarea rows="1" maxlength="100" placeholder="ชื่อรายการ" aria-label="ชื่อรายการ"></textarea><button class="x" type="button" aria-label="ลบข้อนี้">✕</button>';
+      const [box, text, del] = row.children;
+      const paint = () => { row.classList.toggle('on', item.done); box.textContent = item.done ? '✓' : ''; box.setAttribute('aria-checked', item.done); };
+      text.value = item.text; paint();
+      box.onclick = () => { item.done = !item.done; paint(); dCount(); dDirty = true; dSave(); };
+      text.oninput = () => { item.text = text.value.replace(/\n/g, ' '); dFit(text); dDirtySoon(); };
+      text.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); text.blur(); } };
+      del.onclick = () => { if (item.text && !confirm('ลบข้อ "' + item.text + '"?')) return; p.checks.splice(p.checks.indexOf(item), 1); dDirty = true; dSave(); dChecks(); };
+      host.appendChild(row);
+    });
+    host.querySelectorAll('textarea').forEach(dFit);
+    $('#dCkAdd').disabled = !p; dCount();
+  }
+  $('#dCkAdd').onclick = () => {
+    const p = dList[dI]; if (!p) return;
+    (p.checks || (p.checks = [])).push({ text: '', done: false }); dDirty = true; dSave(); dChecks();
+    $('#dChecks').lastElementChild.querySelector('textarea').focus();
+  };
+  window.addEventListener('resize', () => { if (!dos.hidden) $('#dChecks').querySelectorAll('textarea').forEach(dFit); });
   function dShow() {
     const p = dList[dI];
     if (dUrl) { URL.revokeObjectURL(dUrl); dUrl = null; }
@@ -1326,6 +1372,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
     $('#dPrev').disabled = dI <= 0; $('#dNext').disabled = dI >= dList.length - 1;
     box.disabled = $('#dPick').disabled = $('#dDel').disabled = !p;
     $('#dNoPic').disabled = !(p && p.photo);
+    dChecks();
   }
   for (const k in dFields) dFields[k].addEventListener('input', () => {
     const p = dList[dI]; if (!p) return;
@@ -1333,7 +1380,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   });
   async function openDossier() {
     closeMenus();
-    dList = (await allPeople()).filter(p => !!p.cv === (space === 1)); dI = 0; dShow(); dos.hidden = false; dos.scrollTop = 0;
+    dList = (await allPeople()).filter(p => !!p.cv === (space === 1)); dI = 0; dos.hidden = false; dShow(); dos.scrollTop = 0;
     try { history.pushState({ d: 1, f: curFolder }, ''); dPushed = true; } catch (e) { dPushed = false; }
   }
   function closeDossier(fromPop) {
@@ -1354,7 +1401,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
   $('#dNext').onclick = () => dGo(dI + 1);
   $('#dAdd').onclick = async () => {
     await dSave();
-    const p = { name: '', bio: '', gender: '', age: '', photo: null, created: Date.now() };
+    const p = { name: '', bio: '', gender: '', age: '', photo: null, checks: [], created: Date.now() };
     if (space === 1) p.cv = 1;
     try { p.id = await putPerson(p); } catch (e) { setStatus('เพิ่มแฟ้มไม่สำเร็จ'); return; }
     dList.push(p); dI = dList.length - 1; dShow();
@@ -1386,7 +1433,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
       parts.push(len, hb); if (b) parts.push(b);
     };
     for (const f of fl) push({ t: 'f', id: f.id, cv: f.cv ? 1 : 0, name: f.name, mime: f.cover ? f.cover.type : '', size: f.cover ? f.cover.size : 0 }, f.cover);
-    for (const p of people) push({ t: 'p', cv: p.cv ? 1 : 0, name: p.name, bio: p.bio, gender: p.gender, age: p.age, created: p.created, mime: p.photo ? p.photo.type : '', size: p.photo ? p.photo.size : 0 }, p.photo);
+    for (const p of people) push({ t: 'p', cv: p.cv ? 1 : 0, name: p.name, bio: p.bio, gender: p.gender, age: p.age, created: p.created, checks: p.checks || [], mime: p.photo ? p.photo.type : '', size: p.photo ? p.photo.size : 0 }, p.photo);
     let n = 0;
     for (const id of ids) {
       setStatus(`กำลังเตรียมไฟล์สำรอง ${++n}/${ids.length}`, 0);
@@ -1431,7 +1478,7 @@ dialog input:focus,dialog select:focus{border-color:var(--accent); outline:none}
           f.id = await req(store('folders', 'readwrite').add(f));
           folders.set(f.id, f); map.set(head.id, f.id);
         } else if (head.t === 'p') {
-          await putPerson({ ...(head.cv ? { cv: 1 } : {}), name: head.name || '', bio: head.bio || '', gender: head.gender || '', age: head.age || '', created: head.created || Date.now(), photo: head.size ? new Blob([blob], { type: head.mime }) : null });
+          await putPerson({ ...(head.cv ? { cv: 1 } : {}), name: head.name || '', bio: head.bio || '', gender: head.gender || '', age: head.age || '', created: head.created || Date.now(), checks: (Array.isArray(head.checks) ? head.checks : []).map(c => ({ text: String((c && c.text) || ''), done: !!(c && c.done) })), photo: head.size ? new Blob([blob], { type: head.mime }) : null });
         } else {
           const fid = head.t === 'i' && head.folder ? (map.get(head.folder) || UNFILED) : UNFILED;
           await addOne(blob, head.caption, fid, head.tags || [], !!head.cv, { name: head.name, lp: head.lp }); count++;
